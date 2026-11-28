@@ -1,3 +1,5 @@
+> **Latest release (2026-11-28):** [Reserve Rent, Forecast Coverage, and Feeder Voltage](https://github.com/amirhassanli/Reserve-Deliverability-and-Throughput-Aging-in-Risk-Aware-Two-Stage-VPP-Bidding/releases/tag/v1.0-2026-11-28) — dated package with the final manuscript (Word/LaTeX), code, data, outputs and figures.
+
 # Degradation-aware two-stage VPP (IEEE 33-bus, SMARD)
 
 **Title:** A Degradation-Aware Two-Stage Framework for Secure VPP Bidding and Feeder-Constrained Dispatch  
