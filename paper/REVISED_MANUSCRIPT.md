@@ -8,7 +8,7 @@ A. Hassanli is with Shiraz Municipality, Shiraz, Iran (e-mail: a.hassanli@shiraz
 
 ## Abstract
 
-A virtual power plant (VPP) that wins reserve capacity is paid for availability, but it keeps only the part that survives energy-market opportunity cost, imbalance settlement, battery aging, and network deliverability. This paper defines the reserve realization ratio (RRR)—the net profit gain over an energy-only benchmark divided by gross reserve revenue—and measures it in a controlled ablation on 80 real German day profiles from 2021–2025 (20 per season, four price quantiles, 50 scenarios, CVaR confidence 0.90). Upward reserve realizes 86.7% of its gross rent and two-sided reserve 89.5% before the network constraint and 89.2% at B4; the two-sided ratio stays within 87–92% across seasons, years, and price quantiles while yearly profit varies by a factor of 4.6. A LinDistFlow constraint on the IEEE 33-bus feeder costs 4.51 EUR/day (0.07%) with zero hard violations. A Newton–Raphson audit finds 1.0× activation deliverable whenever DER is present at the peak hour, while 1.5× requires the full portfolio with reactive control; a 24-hour extension leaves 119/120 scenario-hours voltage-clean at 1.0× and rejects a daily 1.5× guarantee. On a 20-day subset, joint versus independent scenarios change mean profit by 0.2 EUR/day (95% CI [−19, 19]), and raising the CVaR weight from 0.05 to 0.50 buys 80 EUR/day of tail profit for 36 EUR/day of mean profit. In a seven-day feeder ablation, 68.11 of the raw 90.10 EUR/day aging effect is inadmissible throughput; the corrected effect is 21.99. A 61-day out-of-sample settlement on 2026 data reproduces the median retention (98.7% B2, 99.5% B3) but widens the daily range and shows a 17.4% planning-to-settlement gap. The contribution is a transferable protocol and three bounded findings: about 89% of reserve rent survives settlement and the ratio is stable across price regimes even as the euro rent is not; dependence is second-order at this contract size; and the network is cheap in settlement but binding at the activation margin.
+A virtual power plant (VPP) that wins reserve capacity is paid for availability, but the rent is only worth what survives opportunity cost, imbalance, aging, and deliverability. With a limited modeling budget, the question is which components change the bid enough to justify their complexity. This paper answers it with a controlled ablation on 80 real German day profiles from 2021–2025 (20 per season, four price quantiles, 50 scenarios, CVaR confidence 0.90) and a separate seven-day feeder test. The reserve realization ratio (RRR)—the net profit gain over an energy-only benchmark divided by gross reserve revenue—is the common currency. Upward reserve realizes 86.7% of its gross rent and two-sided reserve 89.5% before the network constraint and 89.2% at B4; the two-sided ratio stays within 87–92% across seasons, years, and price quantiles while yearly profit varies by a factor of 4.6. The ranking is stable but conditional: a no-look-ahead re-run reproduces the three ratios within 0.5 points, and the 20-day dependence contrast is a bounded null of ±19 EUR/day. At β = 0.05 the CVaR step is a precisely estimated zero; raising β to 0.30 buys 40 EUR/day of tail profit for 9 EUR/day of mean profit, and β = 0.50 buys 80 for 36. A LinDistFlow constraint on the IEEE 33-bus feeder costs 4.51 EUR/day (0.07%) in settlement and is used only as a screening step; a Newton–Raphson audit is the acceptance test. At the peak hour, 1.0× activation is deliverable whenever DER is present, while 1.5× requires the full portfolio with reactive control; over 24 hours at 1.0×, two audited scenario-hours fail the 0.95–1.05 pu screen (hours 13 and 14, maximum 1.0507 pu), leaving 118 of 120 points clean. In the feeder test, 68.11 of the raw 90.10 EUR/day aging effect is inadmissible throughput; the corrected effect is 21.99. A 61-day out-of-sample settlement on 2026 data gives an aggregate RRR of 81.4% for B2 and 99.5% for B3 (median 98.7% and 99.5%), with daily 10th–90th ranges of 8.8–159.9% and 61.2–155.1%; the B1 planning-to-settlement gap is 17.4%. Prices are shaped proxies, not reconstructed settlements. The contribution is an empirical prioritization and a transferable protocol: the reserve product is first-order, the network constraint is second-order in settlement but binding in deliverability, and risk aversion and dependence are bounded nulls; a factorial re-run shows each component is reported over more than one attribution route.
 
 **Index Terms**—Battery degradation, conditional value-at-risk (CVaR), deliverable reserve, LinDistFlow, reserve realization ratio, virtual power plant (VPP), voltage feasibility.
 
@@ -16,45 +16,71 @@ A virtual power plant (VPP) that wins reserve capacity is paid for availability,
 
 ## I. Introduction
 
-A VPP aggregates photovoltaic (PV) and wind generation, battery storage, flexible demand, and small dispatchable units into a market-facing portfolio [1]–[3]. In a day-ahead market the position is submitted before renewable output, load, and prices are realized; battery dispatch, curtailment, and gas generation are recourse decisions. Stochastic and robust formulations of this structure are established [2], [3].
+A VPP aggregates photovoltaic (PV) and wind generation, battery storage, flexible demand, and small dispatchable units into a market-facing portfolio [1]–[3]. In a day-ahead market the position is submitted before renewable output, load, and prices are realized; battery dispatch, curtailment, and gas generation are recourse decisions.
 
-Reserve capacity is a rent for holding power and stored energy available, not a payment for energy delivered. It is exposed to four haircuts: reserving battery headroom withdraws capacity from energy arbitrage; the reserve position changes imbalance exposure; the cycling that is added or avoided changes aging cost; and the capacity must be physically deliverable at the feeder. Gross reserve revenue answers none of these questions, and a net profit difference answers all of them at once but cannot say how much of the rent survived.
+Reserve capacity is a rent for holding power and stored energy available, not a payment for energy delivered. It is exposed to four haircuts: reserving battery headroom withdraws capacity from energy arbitrage; the reserve position changes imbalance exposure; cycling added or avoided changes aging cost; and the capacity must be physically deliverable at the feeder. Gross reserve revenue answers none of these questions; a net profit difference answers all of them but cannot say how much of the rent survived.
 
-This paper separates the two. The reserve realization ratio (RRR) is the net profit gain of a reserve rung over its energy-only predecessor, divided by the gross reserve revenue of that rung; one minus RRR is the settlement haircut. A second, physical layer is the activation headroom: the largest fraction of the contracted reserve that remains AC-feasible. The layers are measured on different plants and reported separately rather than multiplied.
+This paper separates the two. The reserve realization ratio (RRR) is the net profit gain of a reserve rung over its energy-only predecessor, divided by the gross reserve revenue of that rung; one minus RRR is the settlement haircut. A second, physical layer is the activation headroom: the largest fraction of the contracted reserve that remains AC-admissible. The two layers describe different questions of the same deliverability problem, so they are reported separately and are not multiplied into a daily euro amount; the composed question, which layer survives, is addressed through an explicit retention index.
 
-The measurement is embedded in a controlled ablation. Adjacent configurations differ in exactly one component, the added component is recorded with its predecessor, and every difference is reported against the root and the parent, with a materiality floor fixed before the runs. The market ladder compares an expectation-only benchmark (B0), CVaR bidding (B1), upward reserve (B2), two-sided reserve (B3), and a network-constrained formulation (B4) on German SMARD DE-LU data. A second test applies the same protocol to a seven-day feeder ablation on the IEEE 33-bus system [9]. The studies use different plants, windows, and objectives and are not pooled; they share the feeder, the protocol, and the deliverability question.
+The organizing question is a budgeting one: with a fixed scenario and solver budget, which candidate components materially change the first-stage bid and the share of reserve rent that survives? We rank four candidates: risk aversion (CVaR), the reserve product (one- versus two-sided), degradation pricing, and the network constraint. The answer is a prioritization, not a universal ranking: the reserve product is first-order, the network constraint is small in settlement but binding in deliverability, and CVaR and dependence are bounded nulls at the tested settings.
 
-The 80-day panel provides day-level replication, paired confidence intervals, and a check of whether conclusions survive a change of season, year, or price regime; its 400 linear programs are all solved to optimality. Scenario errors are multiplicative and correlated around each day's real profile, so the dependence experiment tests the generator's assumptions, not an estimated dependence structure.
+The measurement is embedded in a controlled ablation: adjacent configurations differ in exactly one component, the added component is recorded with its predecessor, and every difference is reported against the root and the parent, with a materiality floor fixed before the runs. The market ladder compares an expectation-only benchmark (B0), CVaR bidding (B1), upward reserve (B2), two-sided reserve (B3), and a network-constrained formulation (B4) on German SMARD DE-LU data. A second, independent test applies the same protocol to a seven-day feeder ablation on the IEEE 33-bus system [9]. The studies use different plants, windows, and objectives and are not pooled; Study B is an admissibility and LinDistFlow–AC test, not a second market sample.
 
-The contributions are fourfold. First, **a rent metric**: RRR separates gross reserve revenue from realized profit and is stable across seasons, years, and price quantiles even when the profit level is not. Second, **a bounded dependence result**: joint versus independent scenarios, a CVaR-weight sweep, and price regimes are reported with paired intervals. Third, **voltage as a deliverability constraint**: LinDistFlow is priced inside the ladder, and a Newton–Raphson activation map identifies where the contract stops being deliverable. Fourth, **a reusable protocol**: one component per rung, a pre-registered gate, a settlement identity, and a reproducibility manifest. None of the components—CVaR, energy–reserve co-optimization, degradation pricing, or feeder-constrained operation—is new; Section II documents the precedent. The novelty is the measurement and the discipline that makes it auditable.
+The 80-day panel provides day-level replication; its scenario centre is each day's realized profile, so the ladder is a controlled ablation rather than a forecast backtest; Sections VII-F and VIII-G add the persistence-centre re-run and the settlement audit.
 
-Sections II–V review the literature and formulate the market and feeder problems; Section VI defines the protocol; Sections VII–IX report results; Section X discusses implications and limitations; Section XI concludes.
+The paper makes three contributions. First, **a rent metric**: RRR separates gross reserve revenue from realized profit and is stable across seasons, years, and price quantiles even when the profit level is not. Second, **an empirical prioritization**: paired, floor-tested comparisons rank the components and are re-checked under a causal scenario centre. Third, **a reusable protocol**: one component per rung, a pre-registered gate, a settlement identity, and a two-stage LinDistFlow-AC acceptance test. None of the components is new; Section II documents the precedent and the gap.
 
 ---
 
-## II. Related Work
+## II. Related Work and Research Gap
 
-### A. Joint Energy–Reserve Bidding and Tail-Risk Control
+### A. Joint Energy–Reserve Bidding: From Gross Revenue to Incremental Reserve Rent
 
-Joint energy–reserve bidding is an established VPP offering problem: reserve-market risk [11], robust price-taker bidding [12], adaptive-robust offers [13], day-ahead self-scheduling [14], forecast-driven scenarios [15], frequency-regulation reserve [16], battery participation [17], CVaR with demand response [18], and mobile storage [19]. A reserve product or a tail-risk measure therefore cannot be the novelty claim.
+Joint participation in energy and reserve markets is an established VPP scheduling problem. Prior studies develop risk-aware, robust, and stochastic bidding strategies for portfolios with renewable generation, storage, demand response, and other flexible resources [11]–[19]. This literature shows how uncertainty, market exposure, and portfolio flexibility can be represented in the offer and dispatch problem, and it supplies the operational basis for evaluating reserve participation alongside energy trading.
 
-The operative distinction is between a reserve offer and a deliverable one. A capacity payment means little if the portfolio cannot sustain the response over the delivery interval, so power headroom, stored-energy headroom, and the opportunity cost of withholding capacity belong in one model. Section IV represents both headroom restrictions and prices reserve as a capacity product; activation energy and an N−1 outage criterion are not modeled. The RRR of Section VII measures how much of the capacity rent survives the opportunity cost that the headroom restriction creates.
+A separate question concerns the economic interpretation of the resulting offer. Gross capacity revenue does not identify how much remains after the offer withholds battery headroom from energy arbitrage, changes imbalance exposure, and alters battery throughput. Net profit captures the combined effect, but by itself does not distinguish capacity rent from the opportunity cost of the associated dispatch changes. These effects matter when deliverability depends on both power and stored-energy headroom.
 
-### B. Risk Measures, Uncertainty Models, and Dependence
+The unresolved measurement question is not whether a VPP can co-optimize energy and reserve, but how much incremental profit is attributable to each reserve rung after accounting for its opportunity cost under a fixed settlement and scenario design. This paper uses a paired ladder: the upward-reserve rung is compared with the energy-only predecessor, and the two-sided rung with the upward-only predecessor. The RRR expresses the net increment relative to gross capacity revenue. It is an accounting measure for the tested portfolio and settlement regime, not a universal reserve value.
 
-CVaR is a coherent risk measure [4], [46], whereas Wasserstein distributionally robust optimization protects against ambiguity over a family of distributions [10], [45]; the two are not interchangeable. Scenario generation from probabilistic forecasts [38] inherits its dependence from the generator, and the effect of that dependence on the optimal bid is rarely isolated. We solve identical models under joint errors and independent marginals: the joint structure correlates PV and wind errors negatively with price and shares one daily random-walk factor, while the independent variant removes both. This stresses the generator's assumptions, not an estimated dependence structure.
+### B. Risk Measures and Scenario Dependence: From Modeling Choice to Decision Value
 
-### C. Battery Degradation and the Cost of Flexibility
+CVaR and related risk formulations represent downside exposure in electricity-market decisions [4], [18], [19]. Robust and distributionally robust approaches address a different concern: the decision-maker may not trust a single probability distribution or scenario set [10], [12], [13], [45]. Scenario generation also encodes structure inherited from forecasts or the assumed data-generating process [38]. These methods answer important questions about risk representation and uncertainty protection, but their presence in an optimization model does not, on its own, quantify how much a dependence assumption changes the bid.
 
-Degradation enters scheduling through cycle-life and performance-based regulation costs [5] and the convex cycle-aging cost of Xu et al. [6]. Calendar and cycle aging of commercial LFP cells are characterized in [40], [41]; neither model is used directly, but they bound how far a throughput or depth proxy can be read as a degradation forecast. Zhou et al. [20], Akkas and Çam [21], [22], and Li et al. [23] embed degradation in VPP scheduling and grid co-optimization. A throughput charge, a depth proxy, and a cycle-depth model carry different information: Study A uses throughput, Study B a depth proxy, and each is interpreted only within its own ablation. Study B also separates strategy change from an inadmissible baseline that charges and discharges simultaneously.
+For a VPP modeler, that distinction matters: a richer joint scenario model can raise data and computational requirements, and its value depends on whether retaining dependence changes the decision under the portfolio's operating constraints.
 
-### D. Distribution-Network Feasibility and Voltage Validation
+The unresolved question is the decision value of dependence under a controlled comparison: how do outcomes change when the same marginal uncertainty is modeled jointly rather than independently, with the remaining model, scenarios, and evaluation days fixed? The paired experiment here is a stress test of the stated generator, including its cross-correlations and shared daily random-walk factor. It is not an estimate of empirical dependence, and its findings are limited to the tested portfolio, 20-day subset, and scenario design. The CVaR-weight sweep complements it by quantifying the observed mean–tail trade-off at the evaluated weights; it does not establish a universal threshold at which risk modeling becomes material.
 
-A market-facing schedule does not guarantee that the distribution network can accommodate its injections. Zhu and Liu [7], Yang et al. [8], Akbari et al. [24], and Jadidoleslam [25] study voltage control or VPP–grid coordination, typically with linearized radial power flow. LinDistFlow goes back to Baran and Wu [9] and Farivar and Low [26]; Gan et al. [49] give exact convex relaxations, and Molzahn and Hiskens [39] survey the approximations. Linearized feasibility does not establish AC feasibility, so Section IX keeps the 0.93 pu planning band and the 0.95 pu operating band [42]–[44] apart and lets the nonlinear result bind.
+### C. Battery Aging: Separating the Cost Model from Baseline Admissibility
 
-### E. Positioning
+Battery degradation has been incorporated into market scheduling through cycle-life, throughput, and performance-based cost representations [5], [6], and VPP studies examine degradation-aware scheduling and co-optimization with the distribution grid [20]–[23]. These contributions establish that battery use has an economic consequence and that its representation can affect dispatch.
 
-Prior work covers joint energy–reserve bidding [11]–[19], robust offers [12]–[14], aging [6], [20]–[23], VPP–grid co-optimization [8], [23]–[25], and dependence-aware scenarios [38], but the gap is not another formulation. It is the controlled measurement of what a reserve rung is worth after settlement and deliverability, under one protocol, with an explicit account of how much of each result depends on proxy prices. None of the representative studies combines a one-component ladder with a settlement decomposition and an AC activation audit.
+A comparison of degradation costs, however, is interpretable only if the compared dispatches are admissible under the same operating rules. In a relaxed storage model, simultaneous charging and discharging can create artificial throughput. If an aging charge is then added, the measured difference may combine the intended cost of degradation with the removal or repricing of physically inadmissible operation. The difference cannot be attributed to the aging term alone.
+
+The unresolved methodological question is how much of a reported aging effect remains after the baseline's charge–discharge behavior has been corrected. Study B compares the raw baseline with a lexicographically corrected baseline, then measures the aging-priced case against the corrected one. In this seven-day feeder study, the raw 90.10 EUR/day difference falls to an admissible 21.99 EUR/day. These figures are specific to the tested plant, window, and depth-based proxy; they are not a general estimate of battery aging cost. The comparison shows why admissibility must be checked before assigning economic value to a degradation model.
+
+### D. Distribution-Network Feasibility: Linear Screening and AC Acceptance
+
+VPP scheduling and distribution-network operation have been studied together under voltage or network-security constraints [7], [8], [23]–[25]. LinDistFlow and related radial approximations provide tractable ways to include voltage effects in optimization [9], [26], while the broader power-flow literature documents the assumptions and limits of linearized and relaxed formulations [39], [49].
+
+A schedule satisfying a linearized voltage model does not necessarily satisfy the full AC equations or the applicable operating band. Conversely, a small settlement cost for adding a network constraint does not establish that a contracted reserve quantity can be activated without voltage or branch-limit violations. These are different tests: one concerns the optimization model's screening result; the other concerns the physical feasibility of the resulting operating point.
+
+The unresolved measurement question is how large the gap is between linearized screening and independent AC acceptance, both physically and economically. This paper reports the LinDistFlow result and the Newton–Raphson audit as two distinct layers. In Study B, the P–Q correction eliminates the reported linearized violations at a cost of 4.31 EUR/day, but the AC check gives 0.9261–0.9277 pu, below the 0.93 pu planning floor. A modified setpoint costs 5.40 EUR/day and gives 0.9338–0.9344 pu: it clears that planning floor but remains below the 0.95 pu operating band used in the activation audit. The result is not evidence of compliance with the operating band. The measured disagreement is itself a result to report, not an implementation detail to hide behind the linearized model.
+
+### E. Synthesis: What the Controlled Comparisons Add
+
+The cited literature establishes the methods and operational settings needed to model risk-aware energy–reserve offers, battery aging, and distribution-network constraints. The contribution here is narrower: a common attribution discipline is applied to selected comparisons, while the two studies remain separate because they use different plants, windows, and objectives. Study A measures reserve-rent retention and selected sensitivity effects in a market-bidding portfolio. Study B tests baseline admissibility and the gap between linearized and AC feeder results in a separate feeder plant.
+
+The paper does not claim that the individual modeling components are new or that the reported magnitudes transfer unchanged to other VPPs. It asks which effects are material under the stated designs, which remain below the prespecified 100 EUR/day floor, and where physical validation changes the interpretation of a linearized result. Table I summarizes the attribution limits that motivate these comparisons. The paper is not a DRL benchmark: a learned policy asks what action to take, while this ladder asks which model component earns its place. A DRL comparison would need identical information sets, training budgets, and out-of-sample protocols; the ladder is the diagnostic such a comparison would require.
+
+**TABLE I**
+Representative literature and the attribution questions addressed here
+
+| Literature stream | What the studies establish | Effect not isolated by that design | Controlled comparison here |
+|---|---|---|---|
+| Risk-aware and joint energy–reserve bidding [11]–[19] | Offers and dispatch can be optimized across energy and reserve under uncertainty and risk preferences. | Incremental contribution of each reserve direction, separated into gross capacity revenue and the associated change in net profit under a common paired design. | B1→B2 and B2→B3 steps; gross reserve revenue, net profit increment, and RRR reported separately. |
+| Robust and distributionally robust bidding [10], [12], [13], [45]; scenario generation [38] | Decisions can be protected against uncertainty or distributional ambiguity; scenario structure reflects modeling assumptions. | Decision value of the specified dependence structure versus independent marginals with other inputs fixed. | Paired joint-versus-independent experiment on the stated 20-day subset. |
+| Battery aging and degradation-aware scheduling [5], [6], [20]–[23] | Aging costs can be represented in storage scheduling and can affect dispatch. | Portion of a measured aging effect attributable to the aging term rather than inadmissible simultaneous charging and discharging in the baseline. | Raw and corrected Study B baselines compared with the aging-priced case. |
+| VPP–distribution coordination and voltage-constrained operation [7], [8], [23]–[26] | Network and voltage constraints can be incorporated into scheduling using linearized or related models. | Quantitative difference between linearized screening and AC acceptance, including the cost of a setpoint that clears the stated planning threshold. | LinDistFlow screening paired with an independent Newton–Raphson audit and reported setpoint cost. |
 
 ---
 
@@ -76,24 +102,24 @@ The market study uses German DE-LU day-ahead prices and national PV, wind, and l
 
 For each day, K = 50 scenarios multiply the day's profile by a correlated error: price 10% × e_p + 2% × w, load 5% × e_l + 2% × w, PV 15% × e_v + 5% × w, and wind 20% × e_w + 5% × w, where (e_p, e_l, e_v, e_w) has unit variance and correlations of −0.30 between PV and price, −0.40 between wind and price, and −0.30 between PV and wind, and w is a shared daily random walk with standard deviation 0.5. The independent variant sets the cross-correlation to the identity and gives each series its own random walk. The generator is a parsimonious forecast-error representation, not an empirical bootstrap, and is fixed across rungs.
 
-Fig. 1 shows the panel structure: five years, four seasons, four price quantiles, and five rungs, with paired daily evaluation.
-
 ![](figures/fig_panel.png)
 **Fig. 1.** The 80-day panel. Each cell is one real German day; the panel is balanced across seasons, years, and day-ahead price quantiles. Every day is solved under all five rungs with the same 50 scenarios, so rung differences are paired within day.
 
 ### D. Market Anchors and Proxy Prices
 
-Reserve-capacity and imbalance settlements are shaped proxies, not cleared prices. The reserve price is 14.55 EUR/MW/h, the mean cleared German aFRR capacity price over 6–19 Aug. 2026; the median is 4.85. The mean–median gap motivates the price-regime sensitivity. Imbalance adders are −38.61/+25.44 EUR/MWh, the interquartile range of the hourly reBAP–DA spread in the archived Sept. 2026 window; the reBAP scale there is much larger (mean 148.65), so the baseline adders are conservative. Both anchors recompute exactly from the archived source files. Section VIII-D repeats the calculation with reBAP-scale adders and the median reserve price.
+Reserve-capacity and imbalance settlements are shaped proxies, not cleared prices. The reserve price is 14.55 EUR/MW/h (mean cleared German aFRR capacity price, 6–19 Aug. 2026; median 4.85). Imbalance adders are −38.61/+25.44 EUR/MWh, the interquartile range of the hourly reBAP–DA spread in the archived Sept. 2026 window (reBAP scale mean 148.65, so baseline adders are conservative). Both anchors recompute exactly from the archived source files.
 
-The three price parameters are therefore treated as a regime, not as truth: (ρ, γ_L, γ_S) = (14.55, −38.61, +25.44) in the baseline; (4.85, −38.61, +25.44) for the median-rent regime; (4.85, −148.65, +148.65) for the median-rent, reBAP-scale regime; and (14.55, −148.65, +148.65) for the mean-rent, reBAP-scale regime. The last two are stress tests, not forecasts.
+The three price parameters are treated as a regime, not as truth: (ρ, γ_L, γ_S) = (14.55, −38.61, +25.44) baseline; (4.85, −38.61, +25.44) median rent; (4.85, −148.65, +148.65) median rent, reBAP scale; (14.55, −148.65, +148.65) mean rent, reBAP scale. The last two are stress tests, not forecasts. Section VIII-D repeats the calculation with reBAP-scale adders.
+
+These prices are chosen for controlled comparison, not to reconstruct a settlement. The absolute euro levels are therefore not forecasts of what this plant would have earned; they are the scale on which relative retention is measured. The only mapping to realized settlement is the out-of-sample audit of Section VIII-G, which uses realized reBAP and aFRR prices, a 0.5 MW contract, and a different window, and is reported separately.
 
 ---
 
 ## IV. Market Formulation
 
-The notation of Table I is used throughout. The model is a two-stage stochastic program with recourse [32]: the day-ahead bid and the reserve quantities are first-stage decisions, while battery dispatch, curtailment, gas output, and imbalance are second-stage decisions.
+The notation of Table II is used throughout. The model is a two-stage stochastic program with recourse [32]: the day-ahead bid and the reserve quantities are first-stage decisions, while battery dispatch, curtailment, gas output, and imbalance are second-stage decisions.
 
-**TABLE I**
+**TABLE II**
 Nomenclature of the market formulation
 
 | Symbol | Definition |
@@ -172,7 +198,7 @@ e_{s,t} - r^{up}_{t}\tau/\eta_d \ge 0.1E, \qquad e_{s,t} + \eta_c r^{dn}_{t}\tau
 \tag{8}
 $$
 
-Equation (8) couples upward reserve to available discharge headroom and downward reserve to available charge headroom. Both directions are reported separately. The delivery interval is τ = 1 h, so the energy terms in (8) are the energy needed to sustain the contracted power for one hour. The 80-day ladder uses this hourly product; the out-of-sample audit in Section VIII-F uses four-hour capacity blocks with a sustained-delivery constraint, a stricter test, and is reported separately. The gas unit does not provide reserve, so no gas–reserve capacity constraint is imposed.
+Equation (8) couples upward reserve to available discharge headroom and downward reserve to available charge headroom. Both directions are reported separately. The delivery interval is τ = 1 h, so the energy terms in (8) are the energy needed to sustain the contracted power for one hour. The 80-day ladder uses this hourly product; the out-of-sample audit in Section VIII-G uses four-hour capacity blocks with a sustained-delivery constraint, a stricter test, and is reported separately. The gas unit does not provide reserve, so no gas–reserve capacity constraint is imposed.
 
 ### C. Objective and Aging Charge
 
@@ -188,7 +214,7 @@ $$
 \tag{10}
 $$
 
-where \(\Pi^{V}_s=10^{4}\sum_t\sum_j(s^{-}_{j,t}+s^{+}_{j,t})\) for B4 and \(\Pi^{V}_s=0\) for B0–B3. At β = 0 this recovers expectation-only bidding. Equation (9) contains no activation term because reserve is a capacity product; activation energy is not optimized. A bounded activation-energy stress test is reported separately in Section VIII-F.
+where \(\Pi^{V}_s=10^{4}\sum_t\sum_j(s^{-}_{j,t}+s^{+}_{j,t})\) for B4 and \(\Pi^{V}_s=0\) for B0–B3. At β = 0 this recovers expectation-only bidding. Equation (9) contains no activation term because reserve is a capacity product; activation energy is not optimized. A bounded activation-energy stress test is reported separately in Section VIII-G.
 
 The aging charge is linear in throughput:
 
@@ -251,7 +277,7 @@ $$
 \Pi^{V} = \frac{10^{4}}{K}\sum_{s=1}^{K}\sum_{t=1}^{24}\sum_{j\in N}\left(s^{-}_{j,t}+s^{+}_{j,t}\right),
 $$
 
-so the raw slack sum is divided by K; without the 1/K factor the penalty would be K times the expected value. On the 80-day panel the raw total slack is 0.0288 pu² over 80 days, and 0.0288 × 10^4 / 50 = 5.76 EUR in total. The largest daily raw total is 0.0109 pu², which is 2.8 × 10^−7 pu² per scenario-hour-bus entry. This is solver tolerance, not an economic violation, and there are no hard violations of the 0.93/1.05 band in any run. The penalty is a reporting device, not a source of profit.
+so the raw slack sum is divided by K; without the 1/K factor the penalty would be K times the expected value. On the 80-day panel the raw total slack is 0.0288 pu² summed over all 80 days, K scenarios, 24 hours, and all buses. Dividing by K = 50 scenarios gives 5.76 EUR total over the panel, which averaged across 80 days is 0.072 EUR/day. Table IV reports this daily average as −0.07 EUR/day (a cost, entered as negative). The largest daily raw total is 0.0109 pu², which is 2.8 × 10^−7 pu² per scenario-hour-bus entry. This is solver tolerance, not an economic violation, and there are no hard violations of the 0.93/1.05 band in any run. The penalty is a reporting device, not a source of profit.
 
 ---
 
@@ -283,7 +309,7 @@ Each operating point is checked by Newton–Raphson [34] on the full AC equation
 
 Fig. 2 shows the five-rung protocol, a reusable procedure rather than a property of these two plants:
 
-1. **Fix the floor and the checks before the run.** The materiality floor is 100 EUR/day (Section VI-D); a result below it is a null, not a small positive.
+1. **Fix the floor and the checks before the run.** The materiality floor is two-sided, 100 EUR/day in absolute value (Section VI-D); a result below it is a null, not a small positive.
 2. **Build a one-component ladder.** Each rung adds exactly one modeling component to its predecessor and records it in the manifest; no rung changes two things at once.
 3. **Decompose every euro.** Each row satisfies the settlement identity of Appendix A: day-ahead + reserve + imbalance + gas + aging + network penalty = net profit, to 10^−6 EUR.
 4. **Pair the comparison.** Every rung is solved on the same day, with the same scenarios, seed, and parameters. Differences are paired by day; intervals, t-statistics, Wilcoxon tests, and effect sizes are reported for every step.
@@ -294,7 +320,7 @@ Fig. 2 shows the five-rung protocol, a reusable procedure rather than a property
 
 ### B. Configuration Ladder
 
-**TABLE II**
+**TABLE III**
 Configuration ladder and pre-registered acceptance criteria
 
 | ID | Added relative to predecessor | Acceptance criterion | Threshold |
@@ -306,15 +332,15 @@ Configuration ladder and pre-registered acceptance criteria
 | B4 | LinDistFlow constraint (15)–(17), soft band, priced slack | Voltage slack presented as feasible | = 0 (hard) |
 | All | — | Solver status | optimal, gap ≤ 10^−3 |
 
-The rungs are B0–B4; the rolling-horizon re-solve used in earlier versions is not part of the 80-day panel and is not reported as a rung. The feeder ladder is separate: F-B0, F-B1b, F-B1b\*, F-B2, F-P1.
+The rungs are B0–B4; the earlier rolling-horizon re-solve is not a rung. The feeder ladder is separate: F-B0, F-B1b, F-B1b\*, F-B2, F-P1.
 
 ### C. Acceptance Gate and Leak Test
 
-Every published row is checked for provenance, the settlement identity, objective and tail-count consistency, reserve deliverability, throughput, overlap, voltage violations, and solver status. The full 28-check contract was fixed before the runs and passed 28/28 on the archived one-day qualification ladder, but that artefact is not the source of any number here. The 80-day export persists only row-level checks, and the paper claims only those. The leak test sets π_t = 0 and λ^L_t < 0 < λ^S_t, so both imbalance directions are penalized; a positive residual would indicate revenue without energy. The residual is zero to 10^−6 EUR on every rung.
+Every published row is checked for the settlement identity, objective and tail-count consistency, reserve deliverability, throughput, overlap, voltage violations, and solver status. The 28-check contract was fixed before the runs. On the 400-row panel export, 25 hard checks pass, one fails on missing run-level provenance, and two are not evaluable (a tie-break column and the one-day artifact); the executed checks include the penalty-aware settlement identity. The one-day ladder passes 26/28 at probe level. We claim the executed checks, not a 28/28 sweep. The leak test sets π_t = 0 and λ^L_t < 0 < λ^S_t, so both imbalance directions are penalized; a positive residual would indicate revenue without energy. The residual is zero to 10^−6 EUR on every rung.
 
 ### D. Statistics
 
-For each adjacent pair, the daily difference \(d_i = \Pi_i^{child} - \Pi_i^{parent}\) is computed on the same day. The paper reports the mean difference, its 95% paired t-interval, the t-statistic, the Wilcoxon signed-rank p-value [35], the standardized effect size \(d_z = \bar d / s_d\), the fraction of positive days, and a 10,000-replicate bootstrap interval [37]. Holm's correction is applied to the four ladder steps [36]. A difference is material only if it exceeds 100 EUR/day and its interval excludes zero; a difference below the floor is a null even when it is statistically distinguishable from zero.
+For each adjacent pair, the daily difference \(d_i = \Pi_i^{child} - \Pi_i^{parent}\) is computed on the same day. The paper reports the mean difference, its 95% paired t-interval, the t-statistic, the Wilcoxon signed-rank p-value [35], the standardized effect size \(d_z = \bar d / s_d\), the fraction of positive days, and a 10,000-replicate bootstrap interval [37]. Holm's correction is applied to the four ladder steps, the only family for which the paper reports p-values [36]; the feeder, dependence, risk-weight, price-regime, and out-of-sample families are reported as paired intervals and are not given multiplicity-adjusted p-values. The materiality floor is two-sided: a difference is material only if \(|\Delta|\) exceeds 100 EUR/day and its interval excludes zero; a difference below the floor is a null even when it is statistically distinguishable from zero.
 
 ### E. Dependence, Risk-Weight, and Price-Regime Designs
 
@@ -328,9 +354,14 @@ The AC activation audit uses an archived network-constrained dispatch of Study A
 
 ### F. Reproducibility Inputs
 
-The panel is generated by `run_unified_multiday.py` with `config.yaml` (plant, market, CVaR, and solver settings) and `data_loader.build_scenario_panel`. Each day's seed is derived from the SHA-256 hash of its date, so the scenario set is reproducible without storing 400 × 50 profiles. The 400 LPs are solved with HiGHS [31] through Pyomo [50]. The mean solve time is 40.9 s and the maximum is 274.1 s; all 400 rows report optimal status. The maximum hourly energy-balance residual is 4.3 × 10^−15 MWh. Table VIII in Appendix C lists the run identifier, input hashes, dates, and file names.
+The panel is generated by `run_unified_multiday.py` with `config.yaml` (plant, market, CVaR, and solver settings) and `data_loader.build_scenario_panel`. Each day's seed is derived from the SHA-256 hash of its date, so the scenario set is reproducible without storing 400 × 50 profiles. The 400 LPs are solved with HiGHS [31] through Pyomo [50]. The mean solve time is 40.9 s and the maximum is 274.1 s; all 400 rows report optimal status. The maximum hourly energy-balance residual is 4.3 × 10^−15 MWh. Table IX in Appendix C lists the run identifier, input hashes, dates, and file names.
 
-The 80 days are the complete evaluation window for the ladder; there is no held-out split within that panel. The scenarios are centered on each day's realized profile, so the exercise measures within-day error dispersion and dependence, not forecast skill. The rung differences are therefore paired and unaffected by forecast quality, but absolute profit levels are optimistic; the paper bases its claims on differences and ratios. Section VIII-F adds a separate rolling out-of-sample settlement audit on 2026 data, which is not pooled with the panel.
+The 80 days are the complete evaluation window for the ladder; there is no held-out split within that panel. The scenarios are centered on each day's realized profile, so the exercise measures within-day error dispersion and dependence, not forecast skill. The rung differences are therefore paired and unaffected by forecast quality, but absolute profit levels are optimistic; the paper bases its claims on differences and ratios. Section VIII-G adds a separate rolling out-of-sample settlement audit on 2026 data, which is not pooled with the panel.
+
+### G. Interaction Cells and Order Independence
+
+The published ladder is a path, and the factorial design of Section VI-G asks whether the attribution depends on it. The three components are CVaR at β = 0.05, two-sided reserve at the 1.5 MW contract, and the LinDistFlow network rung; four missing factorial cells are solved on the same 20-day subset, and every contrast is read against the same 100 EUR/day two-sided floor.
+
 
 ---
 
@@ -338,11 +369,11 @@ The 80 days are the complete evaluation window for the ladder; there is no held-
 
 ### A. The Ladder and the CVaR Null
 
-Table III reports the five rungs, and Fig. 3 shows the paired distributions and step effects. Mean profit is 5,773.75 EUR/day at B0 and 5,773.60 at B1, so the CVaR step is −0.14 EUR/day with a paired interval of [−0.16, −0.12] and d_z = −1.66. The interval excludes zero because the paired design is powerful, but the effect is 0.002% of the mean and two orders of magnitude below the 100 EUR/day floor. It is a precisely estimated null: at β = 0.05, a 5% tail weight is too small to move a mean-profit-maximizing bid. The standard deviation is large because the panel spans the 2022 energy crisis and the low-price 2024; pairing removes that between-day variation. Paired deltas use unrounded daily means, while displayed means are rounded, so a displayed delta can differ by 0.01 from the difference of displayed means.
+Table IV reports the five rungs, and Fig. 3 shows the paired distributions and step effects. Mean profit is 5,773.75 EUR/day at B0 and 5,773.60 at B1, so the CVaR step is −0.14 EUR/day with a paired interval of [−0.16, −0.12] and d_z = −1.66. The interval excludes zero because the paired design is powerful, but the effect is 0.002% of the mean and two orders of magnitude below the 100 EUR/day floor. It is a precisely estimated null: at β = 0.05, a 5% tail weight is too small to move a mean-profit-maximizing bid. The standard deviation is large because the panel spans the 2022 energy crisis and the low-price 2024; pairing removes that between-day variation. Paired deltas use unrounded daily means, while displayed means are rounded.
 
 Two steps lie inside the floor, B0→B1 and B3→B4; neither is reported as a positive finding.
 
-**TABLE III**
+**TABLE IV**
 Study A ladder on the 80-day panel (EUR/day unless noted)
 
 | Rung | Mean | SD | CVaR (α = 0.90) | Δ vs parent | 95% CI (t) | 95% CI (bootstrap) | p (t) | d_z | Days > 0 |
@@ -358,7 +389,7 @@ Study A ladder on the 80-day panel (EUR/day unless noted)
 
 ### B. Reserve Rent and the Reserve Realization Ratio
 
-Upward reserve adds 387.17 EUR/day and two-sided reserve adds 448.40; both steps are material, positive on every day, and have effect sizes above 6.7. Gross reserve revenue rises from 446.79 to 933.19 EUR/day, a factor of 2.09. The incremental down-reserve revenue is 486.40 and the incremental net gain is 448.40, so the second direction realizes 92.2% of its incremental rent, higher than the 86.7% of the first. Downward reserve uses charge headroom that is less contested by arbitrage and reduces cycling rather than displacing discharge.
+Upward reserve adds 387.17 EUR/day and two-sided reserve adds 448.40; both steps are material, positive on every day, and have effect sizes above 6.7. Gross reserve revenue rises from 446.79 to 933.19 EUR/day, a factor of 2.09. The incremental down-reserve revenue is 486.40 and the incremental net gain is 448.40, so the second direction realizes 92.2% of its incremental rent, higher than the 86.7% of the first. Downward reserve uses less contested charge headroom and reduces cycling rather than displacing discharge.
 
 We define the reserve realization ratio for rung r as
 
@@ -368,9 +399,9 @@ $$
 \tag{20}
 $$
 
-where \(\bar R_r\) is the mean gross reserve revenue and B1 is the energy-only benchmark with the same CVaR objective. The ratio answers how many cents of each euro of capacity rent remain after opportunity cost, imbalance, gas, aging, and network settlement. Table IV reports the components.
+where \(\bar R_r\) is the mean gross reserve revenue and B1 is the energy-only benchmark with the same CVaR objective. The ratio answers how many cents of each euro of capacity rent remain after opportunity cost, imbalance, gas, aging, and network settlement. Table V reports the components.
 
-**TABLE IV**
+**TABLE V**
 Settlement decomposition and reserve realization (mean EUR/day)
 
 | Component | B1 | B2 | B3 | B4 | Δ (B1→B4) |
@@ -390,9 +421,9 @@ The identity closes to 10^−6 EUR on every row (Appendix A). The B4 reserve qua
 
 ### C. Anatomy of the Haircut
 
-The B1→B4 column decomposes the 10.8% haircut into five channels. The day-ahead opportunity cost is the largest, −133.55 EUR/day or 14.3% of gross rent: energy arbitrage given up while holding reserve. Aging is a credit of +44.31 (4.8%) because cycling falls from 9.62 to 5.92 MWh/day; standing by is gentler than arbitraging. Imbalance and gas cost 11.14 EUR/day (1.2%), and the voltage penalty is 0.07 (0.01%). The net haircut is 100.47 = 133.56 + 11.15 − 44.31 + 0.07. The rent is not free money and not mostly lost: 89.2% is retained through the trade between arbitrage margin and battery wear.
+The B1→B4 column decomposes the 10.8% haircut into five channels. The day-ahead opportunity cost is the largest, −133.55 EUR/day (14.3% of gross rent): energy arbitrage given up while holding reserve. Aging is a credit of +44.31 (4.8%) because cycling falls from 9.62 to 5.92 MWh/day. Imbalance and gas cost 11.14 EUR/day (1.2%), and the voltage penalty is 0.07 (0.01%). Net haircut: 100.47 = 133.56 + 11.15 − 44.31 + 0.07. The rent is not free money and not mostly lost: 89.2% is retained through the trade between arbitrage margin and battery wear.
 
-B2 has a larger haircut (13.3%) because upward reserve alone displaces discharge without the charge-side benefit of downward reserve. The B3 increment is cheaper (7.8% on its 486.40 gross increment) because it uses the opposite headroom. A two-sided reserve product is therefore more than the sum of two one-sided products when battery headroom is asymmetric, and the RRR makes that asymmetry visible.
+B2 has a larger haircut (13.3%) because upward reserve displaces discharge without the charge-side benefit of downward reserve. The B3 increment is cheaper (7.8% on its 486.40 gross increment) because it uses the opposite headroom. Two-sided reserve is therefore more than the sum of two one-sided products when battery headroom is asymmetric; the RRR makes that asymmetry visible.
 
 ### D. Stability Across Season, Year, and Price Quantile
 
@@ -407,19 +438,32 @@ The LinDistFlow constraint costs 4.51 EUR/day, or 0.07% of B3 profit. It is stat
 
 This is the settlement-side answer only. A 4.51 EUR/day cost is compatible with a binding deliverability constraint because the ladder sells a fixed 1.5 MW and the network can re-dispatch around it. Section IX tests whether that 1.5 MW is deliverable when activated.
 
+### F. Causal-Scenario Replication
+
+The ladder is a controlled ablation, and its scenarios are centred on each delivery day's realized profile. That centring removes forecast error from the rung comparison, but it is information a deployable bid does not have. To test whether the ranking depends on it, we re-solve all 80 days and five rungs with a causal generator: the scenario centre is the previous calendar day's profile, and residual blocks are drawn from up to the 21 calendar days before delivery, so no delivery-day observation enters the scenarios. The causal law is less informed; it is an information-availability stress test, not a second profit forecast.
+
+The level moves: mean B1 profit is 5,906.95 EUR/day, 2.3% above the centred 5,773.60, and B4 is 6,722.29. The CVaR step remains a precisely estimated null (B0→B1 = −0.28 EUR/day [−0.33, −0.23]), and the two reserve steps remain positive on all 80 days. The ratio barely moves: B2 realizes 87.0% (centred 86.7%), B3 89.3% (89.5%), and B4 88.7% (89.2%); aggregate ratios are 86.5%, 89.2%, and 88.6%. The ordering B3 > B4 > B2 and the B3→B4 null (−17.49 EUR/day, inside the 100 EUR/day floor) survive. The euro level is scenario-dependent; the share of the rent that survives is not.
+
+### G. Interaction Effects and the Price of Order
+
+The published ladder is a path, and the factorial design of Section VI-G asks whether the attribution depends on it. On the shared 20-day subset, the two-sided-reserve effect is measured at two roots. At the CVaR root it is +829.13 EUR/day (B3 − B1); without CVaR it is +829.14 EUR/day (R_only − B0). The routes agree, so the reserve increment is first-order and not an artifact of the B0→B1→B2→B3→B4 route.
+
+The network effect is small at every occupied corner of the design, from −3.07 EUR/day (no risk appetite, no reserve) to −5.53 EUR/day (risk appetite and reserve present), and stays below the 100 EUR/day floor in all of them.
+
+
 ---
 
 ## VIII. Results II: Dependence, Risk Weight, and Price Regime
 
 ### A. Scope of the Sensitivities
 
-The three experiments re-solve the same rungs under a different scenario structure, risk weight, or price regime; they are not ladder rungs. All contrasts are paired within day. The 20-day subset is season-balanced but not price-balanced: its mean B1 profit is 2,664.28 EUR/day, less than half the 80-day mean, so only within-subset differences and ratios are used.
+The three experiments re-solve the same rungs under a different scenario structure, risk weight, or price regime. All contrasts are paired within day. The 20-day subset is season-balanced but not price-balanced: its mean B1 profit is 2,664.28 EUR/day, less than half the 80-day mean, so only within-subset differences and ratios are used.
 
 ### B. The Decision Value of Dependence
 
 At B1 the mean is 2,664.28 EUR/day under joint errors and 2,664.47 under independent errors, a difference of −0.19 [−19.24, 18.86] with p = 0.98. At B4 the difference is −0.20 [−19.31, 18.90], p = 0.98. The tail is equally flat: CVaR differs by −2.73 [−75.85, 70.40] at B1 and −1.80 [−75.71, 72.11] at B4.
 
-The intervals are the result. On this subset the decision value of the generator's dependence assumptions is smaller than ±19 EUR/day in mean profit and ±73 in CVaR, against a mean of about 3,500. The point estimates are negative but the sign is not stable and the interval includes zero. This is a bounded null, not a claim that dependence is irrelevant: the experiment changes the cross-correlation and shared random-walk factor, not tail dependence, copula choice, or dependence estimated from residuals. With a 1.5 MW cap and recourse re-optimization, the first-stage bid is constrained by headroom and by the 5% weight before the dependence structure binds.
+The intervals are the result. On this subset the decision value of the generator's dependence assumptions is smaller than ±19 EUR/day in mean profit and ±73 in CVaR, against a mean of about 3,500. The paired SD implied by the interval is about 41 EUR/day, so the 20-day design has 80% power to detect a shift of about 27 EUR/day; smaller effects cannot be excluded. The point estimates are negative but the sign is not stable and the interval includes zero. This is a bounded null, not a claim that dependence is irrelevant: the experiment changes the cross-correlation and shared random-walk factor, not tail dependence, copula choice, or dependence estimated from residuals. With a 1.5 MW cap and recourse re-optimization, the first-stage bid is constrained by headroom and by the 5% weight before the dependence structure binds.
 
 ### C. The Risk Weight
 
@@ -427,13 +471,13 @@ At β = 0.05 the B4 mean is 3,489.90 and CVaR is 2,999.87. At β = 0.30 the mean
 
 ### D. The Price Regime
 
-Table V reports the four price regimes. The baseline is the mean aFRR rent (14.55 EUR/MW/h) with baseline adders. The median-rent regime cuts the capacity price to 4.85. The reBAP regimes replace the adders with ±148.65 EUR/MWh. Because the adders change the energy-only benchmark as well as B4, B1 is re-solved under the reBAP adders for those rows; its mean is 2,620.76 EUR/day. Net rent is always measured against the benchmark solved under the same adders, and RRR is net rent divided by gross reserve revenue.
+Table VI reports the four price regimes. The baseline is the mean aFRR rent (14.55 EUR/MW/h) with baseline adders. The median-rent regime cuts the capacity price to 4.85. The reBAP regimes replace the adders with ±148.65 EUR/MWh. Because the adders change the energy-only benchmark as well as B4, B1 is re-solved under the reBAP adders for those rows; its mean is 2,620.76 EUR/day. Net rent is always measured against the benchmark solved under the same adders, and RRR is net rent divided by gross reserve revenue.
 
-The capacity price sets the scale of the rent, not its retention. At the median rent, gross revenue falls from 927.60 to 270.87 EUR/day (−70.8%) and net rent from 825.62 to 240.80 (−70.8%), while RRR moves only from 89.0% to 88.9%. The schedule adjusts: day-ahead revenue rises by 93.32 and aging cost falls by 21.76 as the battery cycles less, but the net recovery is only 71.90 of the 656.72 lost in reserve revenue.
+The capacity price sets the scale of the rent, not its retention. At the median rent, gross revenue falls from 927.60 to 270.87 EUR/day (−70.8%) and net rent from 825.62 to 240.80 (−70.8%), while RRR moves only from 89.0% to 88.9%. Day-ahead revenue rises by 93.32 and aging cost falls by 21.76, but the net recovery is only 71.90 of the 656.72 lost in reserve revenue.
 
-The imbalance spread changes the composition much less than the capacity price changes the scale. At mean rent, reBAP adders lower absolute profit by 44.14, but 43.52 of that is the benchmark moving; net rent falls by 0.62 and RRR is 89.1%. At median rent, reBAP changes net rent by −0.75 relative to the median-rent baseline and RRR by −0.3 points. Across all four regimes the ratio stays within 88.6–89.1%, a range of 0.5 points, while net rent varies by a factor of 3.4. Comparing the mean-rent reBAP row with the baseline B1 would attribute the 43.52 benchmark shift to the reserve product and overstate the cost of the spread by a factor of 70.
+The imbalance spread changes the composition much less than the capacity price changes the scale. At mean rent, reBAP adders lower absolute profit by 44.14, but 43.52 of that is the benchmark moving; net rent falls by 0.62 and RRR is 89.1%. At median rent, reBAP changes net rent by −0.75 and RRR by −0.3 points. Across all four regimes the ratio stays within 88.6–89.1% (0.5 points) while net rent varies by a factor of 3.4. Comparing the mean-rent reBAP row with baseline B1 would attribute the 43.52 benchmark shift to the reserve product and overstate the cost of the spread by a factor of 70.
 
-**TABLE V**
+**TABLE VI**
 Price-regime sensitivity of B4 on the 20-day subset (EUR/day unless noted; net rent is measured against B1 solved under the same imbalance adders)
 
 | Regime | ρ (EUR/MW/h) | γ_L / γ_S (EUR/MWh) | Profit | Δ profit [95% CI] | Gross rent | Net rent | RRR |
@@ -445,13 +489,17 @@ Price-regime sensitivity of B4 on the 20-day subset (EUR/day unless noted; net r
 
 ### E. What the Sensitivities Bound
 
-The three experiments sharpen the scope of the paper's claims. Dependence is a bounded null at the tested contract size: the data cannot resolve a mean effect above about 19 EUR/day or a tail effect above about 73. The risk weight is a monotone but diminishing trade-off. The price regime leaves the retention ratio at 88.6–89.1% while moving the euro rent by a factor of 3.4. None of these is a ladder rung or pooled with the 80-day panel.
+The three experiments sharpen the scope of the paper's claims. Dependence is bounded at about ±19 EUR/day in mean and ±73 in CVaR; the risk weight is a diminishing trade-off; the price regime leaves retention at 88.6–89.1% while moving rent by a factor of 3.4. None is pooled with the 80-day panel.
 
-### F. Out-of-Sample Settlement Audit
+### F. Scenario-Count Robustness (K = 100)
 
-The 80-day panel is in-sample: each day's scenarios are centered on that day's realized profile. To test whether retention survives a genuinely out-of-sample settlement, we run a separate rolling audit on the archived 2026 panel (82 days, 1 June–21 August 2026), not used in the 80-day panel and not pooled with it. For each delivery day after a 21-day burn-in (61 days), scenarios are built from a persistence forecast and residual blocks drawn only from earlier days; the plan is solved for B1–B3 at a 0.5 MW contract; the first-stage position and reserve band are frozen and settled on the realized day with a price-blind battery re-dispatch; realized reBAP and aFRR capacity prices are used. The contract is 0.5 MW, not the 1.5 MW of Study A, because 1.5 MW was not physically settleable on every day; the audit tests the retention mechanism at a smaller contract, not the headline size.
+The ladder was re-solved at K = 100 on an eight-day subset spanning all four seasons and five years. K = 100 changes B4 profit by at most +15.73 EUR/day on any day (<0.1% of mean profit) and by less than 3 EUR/day on every day; B4 equals B3 where the network constraint does not bind. Solve times roughly double, so K = 50 is retained for the full panel. No scenario-seed dispersion was estimated: one date-derived seed per day is used, so intervals reflect scenario-generation error within a fixed seed.
 
-The frozen B1 plan earns 5,226.51 EUR/day when settled, against 6,325.02 EUR/day in the plan: the in-sample optimum overstates realized profit by 17.4% because its scenario centre is the realized profile. B2 adds 98.71 EUR/day [72.66, 124.76] over B1 and B3 adds 347.91 [302.86, 392.96]. The aggregate RRR is 81.4% for B2 and 99.5% for B3; the mean of daily ratios is 87.6% and 101.7%, the median is 98.7% and 99.5%, and the 10th–90th range is 8.8–159.9% and 61.2–155.1%. Six of 61 days have a negative B2 delta and two have a negative B3 delta. A ratio above 100% is possible because the benchmark is a fixed B1 plan, not the best ex-post plan, and the reserve rung can also improve the day-ahead position. The B2 mean daily ratio is within one point of the in-sample 86.7%, but the aggregate is 81.4% because the euro rent is concentrated on days when the ratio is low. The audit supports the median retention result, but not a tight 87–92% range: the daily ratio is fat-tailed, and the planning-to-settlement gap is material. This is the honest scope of the RRR: a stable central tendency, not a per-day guarantee.
+### G. Out-of-Sample Settlement Audit
+
+The 80-day panel is in-sample: each day's scenarios are centered on that day's realized profile. To test whether retention survives a genuinely out-of-sample settlement, we run a separate rolling audit on the archived 2026 panel (82 days, 1 June–21 August 2026), not used in or pooled with the 80-day panel. For each delivery day after a 21-day burn-in (61 days), scenarios are built from a persistence forecast and residual blocks drawn only from earlier days; the plan is solved for B1–B3 at a 0.5 MW contract; the first-stage position and reserve band are frozen and settled on the realized day with a price-blind battery re-dispatch; realized reBAP and aFRR capacity prices are used. The contract is 0.5 MW, not Study A's 1.5 MW, because 1.5 MW was not physically settleable every day; the audit tests the retention mechanism at a smaller size.
+
+The frozen B1 plan earns 5,226.51 EUR/day when settled on the realized day, against 6,325.02 EUR/day in the day-ahead plan: the OOS planning-to-settlement gap is 17.4%, because the OOS scenario centre is a persistence forecast rather than the realized profile. The in-sample 80-day mean B1 profit is 5,773.60 EUR/day (Table IV); the OOS figure is lower because settlement uses realized reBAP/aFRR prices and a 0.5 MW contract. OOS B2 adds 98.71 EUR/day [72.66, 124.76] over OOS B1 and OOS B3 adds 347.91 [302.86, 392.96]. The aggregate OOS RRR is 81.4% for B2 and 99.5% for B3; the mean of daily ratios is 87.6% and 101.7%, the median is 98.7% and 99.5%, and the 10th–90th range is 8.8–159.9% and 61.2–155.1%. Six of 61 days have a negative B2 delta and two have a negative B3 delta. A ratio above 100% is possible because the benchmark is a fixed B1 plan, not the best ex-post plan. The audit supports the median retention result, but not a tight 87–92% range: the daily OOS ratio is fat-tailed, and the planning-to-settlement gap is material. This is the honest scope of the RRR: a stable central tendency, not a per-day guarantee.
 
 Activation energy is outside the capacity model, so we bound it on the same 61 days. The stress test activates the full 0.5 MW contract for one hour at the peak-load hour, values the energy at the observed hourly aFRR price (and at the day's minimum up price as a floor), charges the displaced day-ahead energy, recharges at the cheapest hour with 0.95 one-way efficiency, and applies the 12 EUR/MWh aging charge. Mean net activation revenue is 836.71 EUR/day under the average price and 542.47 under the floor, and it is positive on all 61 days. At these prices the capacity-only RRR understates rather than overstates the value of the product. This is a stress test, not an activation model: frequency and duration are not observed, and the plant cannot choose when it is called.
 
@@ -463,13 +511,13 @@ Activation energy is outside the capacity model, so we bound it on the same 61 d
 
 The B4 rung is linearized-feasible on all 80 days. The minimum voltage magnitude is 0.9300 pu (2025-05-23) and the maximum is 1.0306 pu (2024-08-13), both inside the 0.93–1.05 planning band. The band is soft, but total slack is 0.0288 pu² over the panel and the penalty is 5.76 EUR, or 0.072 EUR/day. Per scenario-hour-bus entry the slack is at most 2.8 × 10^−7 pu², which is solver tolerance. There are zero hard violations.
 
-A linearized-feasible schedule is not an AC-feasible schedule. The 0.93 planning band is wider than the 0.95 operating band [42]–[44], and LinDistFlow drops losses and the quadratic terms. The next subsection tests whether the contracted 1.5 MW can be activated at the peak hour and then over the full day.
+A schedule that is linearized-feasible is not an AC-validated schedule. The 0.93 planning band is wider than the 0.95 operating band [42]–[44], and LinDistFlow drops losses and the quadratic terms. The next subsection tests whether the contracted 1.5 MW can be activated at the peak hour and then over the full day.
 
 ### B. The Activation-Headroom Map
 
-Table VI reports the Newton–Raphson audit at the peak-load hour, and Fig. 5 maps the headroom curves. The archived dispatch is fixed; upward-reserve activation varies from 0 to 1.5 times the contract in steps of 0.5, and the four DER configurations vary from no DER to the full portfolio with reactive control. A point is feasible if every bus stays within 0.95–1.05 pu and no branch is overloaded.
+Table VII reports the Newton–Raphson audit at the peak-load hour, and Fig. 5 maps the headroom curves. The archived dispatch is fixed; upward-reserve activation varies from 0 to 1.5 times the contract in steps of 0.5, and the four DER configurations vary from no DER to the full portfolio with reactive control. A point is feasible if every bus stays within 0.95–1.05 pu and no branch is overloaded.
 
-**TABLE VI**
+**TABLE VII**
 Newton–Raphson activation audit of the Study A plant on the IEEE 33-bus feeder at the peak-load hour of the archived M4 dispatch (K = 5; voltage in pu; violations count buses outside 0.95–1.05)
 
 | DER configuration | 0 × | 0.5 × | 1.0 × | 1.5 × | Tested H |
@@ -481,20 +529,22 @@ Newton–Raphson activation audit of the Study A plant on the IEEE 33-bus feeder
 
 The values are minimum |V|; the number in parentheses counts bus violations. The maximum |V| at full activation is 1.0000, 1.0344, 1.0372, and 1.0282 for the four configurations; at 1.5× activation, PV and PV+wind reach 1.0538 and 1.0565 and violate the upper band.
 
-Three results follow. First, the feeder cannot serve the peak load without DER: the no-DER case violates the lower band even at zero activation (0.8936 pu), and activation improves voltage only by injecting power. Second, at this hour 1.0× activation is deliverable with PV alone, with PV+wind, and with the full portfolio. Third, at this hour the limit appears at 1.5×: PV and PV+wind overvoltage, while the full portfolio with reactive control remains feasible. The tested headroom is 0.67 for PV-only or PV+wind, 1.00 for the full portfolio, and zero for no DER. Because the grid is coarse, these are lower bounds.
+Three results follow. First, the feeder cannot serve the peak load without DER: the no-DER case violates the lower band even at zero activation (0.8936 pu), and activation improves voltage only by injecting power. Second, at this hour 1.0× activation is deliverable with PV alone, with PV+wind, and with the full portfolio. Third, at this hour the limit appears at 1.5×: PV and PV+wind overvoltage, while the full portfolio with reactive control remains feasible. The tested headroom is 0.67 for PV-only or PV+wind, 1.00 for the full portfolio, and zero for no DER.
 
-The peak-hour table is a snapshot, not a daily guarantee. Repeating the same NR check at every hour of the archived five-scenario dispatch, at the actual load and at 60% and 40% load, gives 1,800 audited operating points. At the actual load the no-activation case is clean (0/120 scenario-hours with a voltage violation and 0/120 with an overload). At 1.0× upward activation, 119/120 scenario-hours are voltage-clean, but one branch overloads at hour 13 and two at hour 14 in the same scenario, and the maximum reaches 1.0507 pu at hour 14. At 1.5×, 15/120 scenario-hours violate (hours 9 and 11–15, up to 1.0675 pu) and 11 overload. Downward 1.0× is clean; 1.5× violates 41/120 night hours (0–5 and 20–23) and falls to 0.9085 pu. At 60% and 40% load, reverse-flow stress appears even without activation: 0/120 and 2/120 scenario-hours violate voltage, and 2/120 and 11/120 overload; upward activation adds 25/120 and 37/120 voltage violations at 1.0×. The 1.0× peak-hour result is essentially preserved over the full day (119/120); the 1.5× result is not.
+The peak-hour table is a snapshot, not a daily guarantee. Repeating the same NR check at every hour of the archived five-scenario dispatch, at the actual load and at 60% and 40% load, gives 1,800 audited operating points. At the actual load the no-activation case is clean (0/120 scenario-hours with a voltage violation and 0/120 with an overload). At 1.0× upward activation, 119 of 120 scenario-hours have no voltage violation, but one branch overloads at hour 13 and two at hour 14 in the same scenario, and the maximum reaches 1.0507 pu at hour 14. At 1.5×, 15/120 scenario-hours violate (hours 9 and 11–15, up to 1.0675 pu) and 11 overload. Downward 1.0× is clean; 1.5× violates 41/120 night hours (0–5 and 20–23) and falls to 0.9085 pu. At 60% and 40% load, reverse-flow stress appears even without activation: 0/120 and 2/120 scenario-hours violate voltage, and 2/120 and 11/120 overload; upward activation adds 25/120 and 37/120 voltage violations at 1.0×.
 
-The result is a deliverability statement, not a settlement statement. The same 1.5 MW contract has a different physical value depending on what else is on the feeder: a PV-only aggregator can deliver 1.0× but not 1.5× at the peak hour, while a full portfolio can deliver 1.5× at that hour because reactive control and the battery absorb the overvoltage. The RRR prices the contract in settlement; H prices it in physics. They are separate derating factors and are not multiplied, because they are measured on different plants.
+The result is a deliverability statement, not a settlement statement. The same 1.5 MW contract has a different physical value depending on the fleet: PV alone delivers 1.0× but not 1.5× at the peak hour, while the full portfolio delivers 1.5× because reactive control and the battery absorb the overvoltage. The RRR prices the contract in settlement; H prices it in physics. Because both refer to the Study A portfolio on the IEEE 33-bus feeder, they are reported on the same plant; what they are not allowed to produce is a single daily euro forecast by multiplication, since H is a peak-hour fraction and the 24-hour audit counts scenario-hours rather than capacity. The composed question (which fraction of the retained rent is also deliverable?) is answered below as an index, not as a new headline.
+
+The composed retention index for the full-portfolio configuration at 1.0× activation is the product of the settlement retention and the violation-free fraction of the 24-hour audit: RRR = 89.2% retains 100.47 of the 931.53 EUR/day gross rent, and the 24-hour audit at 1.0× finds 118 of 120 audited scenario-points free of both voltage violation and overload. The composed index is therefore 0.892 × 0.983 = 0.877, about 87.7% of the gross reserve rent surviving both the settlement haircuts and the physical screen. 
 
 ![](figures/fig_acmap.png)
 **Fig. 5.** Activation-headroom map at the peak-load hour. Each curve is one DER configuration; the shaded band is the 0.95–1.05 pu operating range. The full portfolio with reactive control remains feasible at 1.5 × activation at this hour; PV and PV+wind exceed 1.05 pu.
 
 ### C. The Feeder Ablation After Correcting the Baseline
 
-Table VII reports the seven-day feeder ablation. The raw aging effect is 90.10 EUR/day: F-B2 costs −5,104.69 and the uncorrected F-B1b costs −5,194.79. The uncorrected baseline charges and discharges 10.99 MWh/day simultaneously, which is physically inadmissible; 68.11 of the 90.10 is the value of removing that throughput, not the value of aging pricing. Re-solving with a lexicographic throughput stage gives F-B1b\* at −5,126.68. The admissible aging effect is 21.99 EUR/day, 76% smaller than the raw figure.
+Table VIII reports the seven-day feeder ablation. The raw aging effect is 90.10 EUR/day: F-B2 costs −5,104.69 and the uncorrected F-B1b costs −5,194.79. The uncorrected baseline charges and discharges 10.99 MWh/day simultaneously, which is physically inadmissible; 68.11 of the 90.10 is the value of removing that throughput, not the value of aging pricing. Re-solving with a lexicographic throughput stage gives F-B1b\* at −5,126.68. The admissible aging effect is 21.99 EUR/day, 76% smaller than the raw figure; it is below the 100 EUR/day floor, so it is a bound, not a finding.
 
-**TABLE VII**
+**TABLE VIII**
 Study B seven-day feeder ablation (EUR/day; violations in bus-hours/day)
 
 | Model | Net cost | Δ vs F-B1b\* | Violations | Note |
@@ -506,7 +556,7 @@ Study B seven-day feeder ablation (EUR/day; violations in bus-hours/day)
 
 Violations rise from 242 to 276 bus-hours/day when aging is priced, even after the baseline is corrected. The direction of the raw comparison survives; the magnitude does not, because the raw 90.10 overstates the admissible effect by a factor of 4.1.
 
-The P–Q correction removes all 276 linearized violations for 4.31 EUR/day, but the Newton–Raphson check places the schedule at 0.9261–0.9277 pu, below the 0.93 planning floor. The linearized model is feasible and the AC model is not. An AC-feasible setpoint of 0.937 pu costs 5.40 EUR/day and gives 0.9338–0.9344 pu, above 0.93 but still below the 0.95 operating band. The paper reports both bands.
+The P–Q correction removes all 276 linearized violations for 4.31 EUR/day, but the Newton–Raphson check places the schedule at 0.9261–0.9277 pu, below the 0.93 planning floor. The linearized model is feasible and the AC model is not. An AC-equation solution of the reported kind that clears the 0.93 planning floor costs 5.40 EUR/day and gives 0.9338–0.9344 pu; it remains below the 0.95 operating band. The paper therefore reports both bands and does not present any such setpoint as AC-operational or as an acceptance of the operating band.
 
 ### D. Two Independent Tests of One Protocol
 
@@ -518,35 +568,55 @@ Study A and Study B are not pooled: they use different plants (5 MW market portf
 
 ### A. What the Rent Metric Adds
 
-The RRR is a small accounting innovation with a practical consequence. A VPP that reports only gross capacity revenue overstates the value of a reserve product by the haircut: 10.8% at the mean aFRR price and 11.1% at the median. The haircut is stable, but the rent is not: cutting the capacity price to its median removes 70.8% of both gross and net reserve rent. A VPP that reports only net profit cannot say whether a change came from the capacity price, the energy margin, battery wear, or the network; the RRR and its decomposition separate these channels. The ratio also makes years comparable: 2022 earns 13,927 EUR/day at B0 and 2024 earns 3,051, but the share of reserve rent that survives is 89.5% (B3) and 89.2% (B4).
+The RRR is a small accounting innovation with a practical consequence. A VPP reporting only gross capacity revenue overstates a reserve product by the haircut: 10.8% at the mean aFRR price and 11.1% at the median. The haircut is stable, but the rent is not: cutting the capacity price to its median removes 70.8% of both gross and net reserve rent. Net profit cannot say whether a change came from the capacity price, energy margin, battery wear, or network; the RRR and its decomposition separate these channels. The ratio also makes years comparable: 2022 earns 13,927 EUR/day at B0 and 2024 earns 3,051, but the share surviving is 89.5% (B3) and 89.2% (B4).
 
-The ratio is not a universal constant. It is a property of the plant, the reserve product, and the settlement regime, and the paper claims only that it is more stable than the level across the regimes tested. A portfolio with a larger battery relative to its renewable capacity would have a different opportunity cost; one with a smaller battery might not sell two-sided reserve at all. The protocol transfers; the number does not.
+The ratio is not a universal constant; it is a property of the plant, the reserve product, and the settlement regime, and the paper claims only that it is more stable than the level across the regimes tested. A larger battery would have a different opportunity cost; a smaller one might not sell two-sided reserve at all. The protocol transfers; the number does not.
 
 ### B. Voltage as a Deliverability Constraint
 
-The network result has two layers that must not be conflated. In settlement, the LinDistFlow rung costs 4.51 EUR/day, small enough to be missed by a materiality test. In physics, the same contract has finite activation headroom at the peak hour: 0.67 for a PV-only or PV+wind fleet, 1.00 for the full portfolio with reactive control. The 24-hour audit shows that the 1.0× margin is voltage-clean in 119/120 scenario-hours, while 1.5× is not. Reporting only the 4.51 EUR/day would conclude that the network does not matter; reporting only the peak-hour AC result would overstate the daily margin. Both are wrong: the network is cheap at the current contract size and becomes binding at a larger one or a weaker fleet.
+The network result has two layers that must not be conflated. In settlement, the LinDistFlow rung costs 4.51 EUR/day, small enough to be missed by a materiality test. In physics, the same contract has finite activation headroom at the peak hour: 0.67 for a PV-only or PV+wind fleet, 1.00 for the full portfolio with reactive control. The 24-hour audit shows that the 1.0× margin has no voltage violation in 119 of 120 scenario-hours but overloads a branch at hours 13–14, while 1.5× is not deliverable. Reporting only the 4.51 EUR/day would miss the constraint; reporting only the peak-hour AC result would overstate the daily margin. The network is cheap at the current contract size and binds at a larger one or with a weaker fleet.
 
-This connects to the German regulatory debate. Reactive-power provision and curtailment are compensated under §14a of the Energy Industry Act [47], and the 5.40 EUR/day AC-feasible setpoint in Study B is the kind of cost such a mechanism is meant to cover. The paper does not propose a tariff, but it supplies the two quantities a regulator would need: the settlement cost of the constraint and the physical headroom it buys.
+This connects to the German regulatory debate. Reactive-power provision and curtailment are compensated under §14a of the Energy Industry Act [47], and the 5.40 EUR/day corrected setpoint in Study B is the kind of cost such a mechanism is meant to cover. The paper does not propose a tariff, but it supplies the two quantities a regulator would need: the settlement cost of the constraint and the physical headroom it buys.
 
-### C. Limitations
+### C. Validity Scope and Limitations
 
-The scenario generator is parametric and centered on each day's realized profile. It measures within-day error dispersion and dependence, not forecast skill; absolute profit levels are therefore optimistic relative to a genuine forecast, and the paper bases its claims on differences and ratios. The 80-day panel provides day-level replication but not scenario-seed dispersion, and the dependence experiment uses 20 days, so its mean interval is about ±19 EUR/day and a small effect could be missed; the one-at-a-time design also cannot reveal interactions [48]. The out-of-sample audit uses a 0.5 MW contract on a 2026 panel and a price-blind re-dispatch; it is not a second 1.5 MW sample, and its daily RRR is fat-tailed. The reserve product is a capacity product: activation energy is stress-tested but not optimized, and no N−1 criterion is modeled. The 80-day reserve prices are proxies, not cleared settlements. Study B's corrected baseline is an archived re-solve, not a re-run here. The AC audit is one archived dispatch, one day, and five scenarios; the 24-hour extension is not an N−1 or multi-day dispatch, and the 60%/40% load cases are stress tests, not operating points. A legacy K sweep was not used because it predates the corrected scenario and network pipeline. The two studies are not pooled.
+The scenario generator is parametric and centered on each day's realized profile; it measures error dispersion and dependence, not forecast skill, and absolute profit levels are therefore optimistic relative to a genuine forecast. The 80-day panel provides day-level replication but not scenario-seed dispersion, and the dependence experiment uses 20 days, so its mean interval is about ±19 EUR/day and a small effect could be missed; the factorial design of Section VI-G addresses the question of order. The out-of-sample audit uses a 0.5 MW contract on a 2026 panel and a price-blind re-dispatch; it is not a second 1.5 MW sample, and its daily RRR is fat-tailed. The reserve product is a capacity product: activation energy is stress-tested but not optimized, and no N−5 criterion is modeled. The 80-day reserve prices are proxies, not cleared settlements; gas cost is fixed at 68 EUR/MWh across all years and does not capture the time-varying TTF gas or EU ETS allowance prices of the 2022 energy crisis, so the 13,927 EUR/day 2022 level is not re-estimated under a time-varying fuel price. Study B's corrected baseline is an archived re-solve, not a re-run here. The AC audit is one archived dispatch, one day, and five scenarios; the 24-hour extension is not an N−5 or multi-day dispatch, and the 60%/40% load cases are stress tests, not operating points. The 28-check contract described in Section VI-C was re-executed on the 400-row panel export: 25 hard checks pass, one fails on missing run-level provenance, and two are not evaluable; the one-day ladder passes 26/28 at probe level. The panel therefore supports the row-level identities and constraints, not a 28/28 sweep.
 
-These limitations bound the claims but do not overturn them. The RRR is computed from a settlement identity that closes to 10^−6 EUR; the ladder differences are paired within day; the AC audit uses the full nonlinear equations; and the feeder baseline is corrected before the aging effect is reported.
+These limitations bound the claims but do not overturn them; the settlement identity closes to 10^−6 EUR, the ladder differences are paired within day, and the AC audit uses the full nonlinear equations.
+
+### D. Component Prioritization Under a Modeling Budget
+
+The budgeting question is answered per component, each with the implementation cost it would add. On the 80-day panel, with a fixed scenario and solver budget, the observed effects are:
+
+| Component | Observed effect | Paired 95% CI | vs 100 EUR/day floor | Modeling cost of the component |
+|---|---:|---:|---:|---|
+| Reserve product (B2→B3) | +448.40 | [+435.61, +461.18] | above: material | +1 capacity dimension (two-sided headroom); economic step ≈ +448 |
+| Network constraint (B3→B4) | −4.51 | [−6.98, −2.04] | below: settlement null | linearized feasibility + NR acceptance; settlement cost 4.51 EUR/day |
+| Risk appetite, CVaR (B0→B1) | −0.14 | [−0.16, −0.12] | below: settlement null | +tail dimension; β = 0.30/0.50 buys tail protection for ≤35.96 EUR/day mean |
+| Dependence stress (joint vs independent) | −0.19 | [−19.24, 18.86] | below: bounded | scenario-family change; no economic model attached |
+| Battery aging (F-B2) | +21.99 | — | below: post-correction | baseline admissibility correction first; raw 90.10 overstates by 68.11 |
+
+The reserve product is the only component whose economic step clears the materiality floor; the network constraint is cheap in settlement (4.51 EUR/day, below the floor) but carries a non-negligible acceptance burden (the AC stage, the setpoint correction of 5.40 EUR/day, and the DER-dependent headroom of 0.67–1.00).
+
+
+
+### E. Reversal Conditions
+
+Every bounded or null result in this paper carries the condition under which it would reverse, stated before the finding rather than after. For the risk-weight sweep, the mean-profit cost of the CVaR step is linear in the tested range, so the two-sided 100 EUR/day mean-cost floor would be crossed near β ≈ 0.97; that weight is outside the tested range and is not claimed as an estimate. For the dependence contrast, the 20-day intervals bound the effect at ±19 EUR/day in mean profit and ±73 in CVaR; a contrast beyond those bounds would be material and would reverse the bounded null, but no such contrast was observed. For the network rung, the settlement-cost null (4.51 EUR/day, below the floor) applies to the 1.5 MW contract and the archived fleet; the 1.0× activation audit shows the deliverable margin is finite and fleet-dependent, so the null does not extend to a larger contract. For the aging effect, the post-correction magnitude of 21.99 EUR/day applies to the corrected baseline family of Study B; an alternative correction method would be needed for a different magnitude. Conditions are stated per finding here and per study in Section C; they are not pooled.
 
 ---
 
-## XI. Conclusion
+## XIII. Conclusion
 
-Reserve capacity is usually valued at its gross payment. This paper shows that, in a controlled ablation on 80 real German day profiles, a VPP keeps about 89% of that payment after energy-market opportunity cost, imbalance, gas, aging, and network settlement. In sample, the ratio is stable across seasons, years, price quantiles, and four price regimes even when the profit level varies by a factor of 4.6; out of sample, the central tendency survives but the daily range does not. The level is a property of the year and the price regime; the ratio is a property of the plant and the product.
+Reserve capacity is usually valued at its gross payment, but this paper shows that, in a controlled ablation on 80 real German day profiles, a VPP keeps about 89% of that payment after opportunity cost, imbalance, gas, aging, and network settlement. In sample, the ratio is stable across seasons, years, price quantiles, and four price regimes even when the profit level varies by a factor of 4.6; out of sample, the central tendency survives but the daily range does not.
 
-Three findings follow. First, two-sided reserve is more than the sum of two one-sided products: the downward increment realizes 92.2% of its gross rent, higher than 86.7% for upward reserve, because it uses charge headroom that a PV-heavy portfolio does not contest. Second, the LinDistFlow constraint costs 4.51 EUR/day in settlement, but the AC audit shows a peak-hour headroom of 0.67 for a PV-only fleet and 1.00 for the full portfolio; over the full day, 1.0× is voltage-clean in 119/120 scenario-hours while 1.5× is not. The network is cheap at the current contract size and binding at a larger one. Third, the corrected feeder ablation reduces the aging effect from 90.10 to 21.99 EUR/day, so 76% of the raw headline was inadmissible throughput.
+Three findings follow. Two-sided reserve is worth more than the sum of one-sided increments when battery headroom is asymmetric; the network constraint costs 4.51 EUR/day in settlement while the AC audit shows peak-hour headroom of 0.67 (PV-only) and 1.00 (full portfolio); and the corrected feeder ablation reduces the aging effect from 90.10 to 21.99 EUR/day, so 76% of the raw headline was inadmissible throughput.
 
-The dependence result is a bounded null, and the 5% CVaR weight is a precisely estimated zero. Raising the weight to 30–50% buys tail protection at a mean cost below the materiality floor. Out of sample, the median daily ratio remains 98.7% (B2) and 99.5% (B3), with a much wider daily range and a 17.4% planning-to-settlement gap. No component is claimed as new; the contribution is the auditable measurement protocol. Future work should replace the bounded activation stress test with an activation-frequency model and add N−1 deliverability, a multi-seed dispersion block, a network-conditioned CVaR that prices headroom directly, and a multi-day AC dispatch.
+The dependence result is a bounded null, and the 5% CVaR weight is a precisely estimated zero. Raising the weight to 30–50% buys tail protection at a mean cost below the materiality floor; out of sample, the median daily ratio remains 98.7% (B2) and 99.5% (B3). The composed retention index reports that, at the full-portfolio configuration tested, about 87.7% of the gross reserve rent survives both the settlement haircuts and the physical screen at the 1.0× activation audit. Future work should replace the bounded activation stress test with an activation-frequency model and add N−1 deliverability, a multi-seed dispersion block, and a multi-day AC dispatch.
 
 ## Appendix A. Settlement Identity
 
-The decomposition of Table IV is an identity, not a regression. Summing (9) over hours and scenarios, dividing by K, and subtracting the mean voltage penalty gives
+The decomposition of Table V is an identity, not a regression. Summing (9) over hours and scenarios, dividing by K, and subtracting the mean voltage penalty gives
 
 $$
 \bar\Pi = \underbrace{\sum_t \pi_t x_t}_{\text{DA}}
@@ -566,7 +636,7 @@ With K equiprobable scenarios, the empirical tail of CVaR contains \(k^{*}=\math
 
 ## Appendix C. Reproducibility Manifest
 
-**TABLE VIII**
+**TABLE IX**
 Run inputs and outputs
 
 | Item | Value |
@@ -574,6 +644,8 @@ Run inputs and outputs
 | Run label | U80-20261123 |
 | Panel | 80 days, 400 rows, 2021-01-05 to 2025-12-17 |
 | Design | 20 days/season, 20 days/quantile, 16 days/year; K = 50; α = 0.90; β = 0.05 |
+| Interaction design | Two-by-two-by-two cells over CVaR, reserve, and LinDistFlow on the same 20-day subset; four missing cells solved, 80 LPs; see Sections VI-G and VII-G |
+| Causal replication | 80 days, 400 LPs (`run_causal_panel.py`); B0 5,907.23 / B1 5,906.95 / B2 6,293.71 / B3 6,739.79 / B4 6,722.29 EUR/day |
 | Data | SMARD DE-LU day-ahead, PV, wind, and load, 2021–2025 [27], [28]; accessed Oct. 2026 |
 | Reserve anchor | German aFRR capacity, 6–19 Aug. 2026: mean 14.55, median 4.85 EUR/MW/h [30] |
 | Imbalance anchor | reBAP–DA interquartile adders −38.61/+25.44 EUR/MWh [29] |
@@ -590,8 +662,8 @@ Run inputs and outputs
 | AC audit | 16 reported peak-hour points (48 computed + 1 reference), archived M4 dispatch, K = 5; 24-hour audit 1,800 points (5 scenarios × 24 hours × 3 loads × 5 activation states) |
 | Out-of-sample audit | 61 delivery days, 22 Jun–21 Aug 2026; 0.5 MW contract; K = 50; W = 21; seed 42; frozen plan settled on realized reBAP/aFRR |
 | Feeder study | 6 configurations × 7 days = 42 programs; K = 12; 6–12 Apr. 2026 |
-| Code | GitHub tag v1.1-2026-12-01 [51] |
+| Code | GitHub tag v1.2-2026-12-02 [51] |
 
-The 20-day sensitivity block re-solves B1 and B4 under joint and independent scenarios (80 LPs), B4 at β = 0.30 and 0.50 (40 LPs), and B4 under four price regimes (60 LPs). Its seed, day list, and output files are recorded alongside the panel. The out-of-sample audit is produced by `v2_rolling_oos.py` on the archived 2026 panel; its daily CSV and summary JSON are recorded with the other run outputs. No public Zenodo DOI has been minted; the GitHub tag is the archival reference, and the hashes above allow an independent rebuild.
+The 20-day block (80 joint/independent LPs, 40 risk-weight LPs, 60 price-regime LPs) and the OOS audit (`v2_rolling_oos.py`) are archived with the panel. The causal-replication block (`run_causal_panel.py`, `output/causal/`) and the interaction block (`run_interactions.py`, `revision/interactions/`) are archived separately; the interaction block reuses the panel's day selection, scaling, seeds, and model family, and its contrasts are paired within day. No public Zenodo DOI has been minted; the GitHub tag is the archival reference, and the hashes above allow an independent rebuild.
 
 ---
