@@ -100,4 +100,4 @@
 
 [50] M. L. Bynum, G. A. Hackebeil, W. E. Hart, C. D. Laird, B. L. Nicholson, J. D. Siirola, J.-P. Watson, and D. L. Woodruff, *Pyomo—Optimization Modeling in Python*, 3rd ed. Cham, Switzerland: Springer, 2021, doi: 10.1007/978-3-030-68928-5.
 
-[51] A. Hassanli, "Reserve-Deliverability-and-Throughput-Aging in Risk-Aware Two-Stage VPP Bidding," GitHub repository, tag v1.2-2026-12-02, 2026. [Online]. Available: https://github.com/amirhassanli/Reserve-Deliverability-and-Throughput-Aging-in-Risk-Aware-Two-Stage-VPP-Bidding
+[51] A. Hassanli, "Reserve-Deliverability-and-Throughput-Aging in Risk-Aware Two-Stage VPP Bidding," GitHub repository, tag v1.3-2026-12-03, 2026. [Online]. Available: https://github.com/amirhassanli/Reserve-Deliverability-and-Throughput-Aging-in-Risk-Aware-Two-Stage-VPP-Bidding

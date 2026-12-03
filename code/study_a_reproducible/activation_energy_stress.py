@@ -62,11 +62,14 @@ def main() -> int:
         e_rech = e_act / (ETA * ETA)
         revenue = float(e_up[h_act] * e_act)
         revenue_floor = float(np.min(e_up) * e_act)
+        # Alternative settlement convention: activation energy at realised reBAP.
+        rebap = float(g["rebap"].iloc[h_act] * e_act)
         foregone_da = float(da[h_act] * e_act)
         recharge = float(da[h_rech] * e_rech)
         aging = float(DEG_EUR_MWH * (e_act + e_rech))
         net_cost = foregone_da + recharge + aging - revenue
         net_cost_floor = foregone_da + recharge + aging - revenue_floor
+        net_cost_rebap = foregone_da + recharge + aging - rebap
 
         rows.append({
             "day": day,
@@ -74,6 +77,7 @@ def main() -> int:
             "hour_recharge": h_rech,
             "afrr_energy_up_eur_mwh": float(e_up[h_act]),
             "afrr_energy_up_min_eur_mwh": float(np.min(e_up)),
+            "rebap_activation_eur_mwh": rebap / e_act,
             "da_activation_eur_mwh": float(da[h_act]),
             "da_recharge_eur_mwh": float(da[h_rech]),
             "activation_revenue_eur": revenue,
@@ -82,6 +86,7 @@ def main() -> int:
             "aging_cost_eur": aging,
             "net_cost_eur": net_cost,
             "net_cost_floor_eur": net_cost_floor,
+            "net_cost_rebap_eur": net_cost_rebap,
             "gross_rent_B2_eur": float(rent.loc[day, "B2"]),
             "gross_rent_B3_eur": float(rent.loc[day, "B3"]),
             "impact_B2": net_cost / float(rent.loc[day, "B2"]),
@@ -110,8 +115,17 @@ def main() -> int:
         "net_cost_floor_median_eur": float(df.net_cost_floor_eur.median()),
         "net_cost_floor_p10_eur": q(df.net_cost_floor_eur, 0.10),
         "net_cost_floor_p90_eur": q(df.net_cost_floor_eur, 0.90),
+        "net_cost_rebap_mean_eur": float(df.net_cost_rebap_eur.mean()),
+        "net_cost_rebap_median_eur": float(df.net_cost_rebap_eur.median()),
+        "net_cost_rebap_p10_eur": q(df.net_cost_rebap_eur, 0.10),
+        "net_cost_rebap_p90_eur": q(df.net_cost_rebap_eur, 0.90),
         "negative_cost_days": int((df.net_cost_eur < 0).sum()),
         "positive_cost_days": int((df.net_cost_eur > 0).sum()),
+        "negative_cost_days_rebap": int((df.net_cost_rebap_eur < 0).sum()),
+        "positive_cost_days_rebap": int((df.net_cost_rebap_eur > 0).sum()),
+        "net_revenue_mean_eur": float(-df.net_cost_eur.mean()),
+        "net_revenue_floor_mean_eur": float(-df.net_cost_floor_eur.mean()),
+        "net_revenue_rebap_mean_eur": float(-df.net_cost_rebap_eur.mean()),
         "impact_B2_mean": float(df.impact_B2.mean()),
         "impact_B2_median": float(df.impact_B2.median()),
         "impact_B2_p10": q(df.impact_B2, 0.10),

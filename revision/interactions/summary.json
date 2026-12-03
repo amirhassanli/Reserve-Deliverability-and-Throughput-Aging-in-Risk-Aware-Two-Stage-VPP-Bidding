@@ -1,0 +1,72 @@
+{
+  "days": [
+    "2021-02-28",
+    "2021-04-04",
+    "2021-06-06",
+    "2021-11-01",
+    "2022-02-20",
+    "2022-04-23",
+    "2022-07-16",
+    "2022-10-23",
+    "2023-04-11",
+    "2023-06-04",
+    "2023-10-21",
+    "2023-12-21",
+    "2024-02-06",
+    "2024-04-02",
+    "2024-07-13",
+    "2024-09-26",
+    "2025-01-05",
+    "2025-05-10",
+    "2025-06-24",
+    "2025-09-12"
+  ],
+  "n_days": 20,
+  "cells": {
+    "B0": 2664.4626,
+    "B1": 2664.2762,
+    "B2": 3048.0791,
+    "B3": 3493.4125,
+    "B4": 3487.8829,
+    "C_N": 2661.2125,
+    "N_only": 2661.3924,
+    "R_N": 3490.0862,
+    "R_only": 3493.5959
+  },
+  "cell_n": {
+    "C_N": 20,
+    "N_only": 20,
+    "R_N": 20,
+    "R_only": 20
+  },
+  "shapley": {
+    "C": -0.8571,
+    "R": 828.2396,
+    "N": -3.9622
+  },
+  "effects": {
+    "C_at_root": -0.1864,
+    "R_with_C": 829.1363,
+    "R_without_C": 829.1333,
+    "interaction_C_R": 0.003,
+    "interaction_C_R_ci": [
+      -0.0077,
+      0.0137
+    ],
+    "interaction_C_R_sign_flips": 12,
+    "N_without_CR": -3.0702,
+    "N_with_CR": -5.5296,
+    "interaction_C_N": -2.4594,
+    "interaction_C_N_ci": [
+      -5.4024,
+      0.4836
+    ],
+    "marginal_R_subsets": {
+      "empty": 829.1333,
+      "C": 829.1363,
+      "N": 828.6938,
+      "CN": 826.6703
+    }
+  },
+  "note": "8 cells on the shared 20-day subset. B0/B1/B3/B4 are the main-panel rungs filtered to those days; the other four cells were re-solved with the same seeds, K=50, alpha=0.90, 12 EUR/MWh aging. Shapley values use the standard 3-player formula over the eight cell means."
+}
